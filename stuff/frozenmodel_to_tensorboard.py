@@ -9,8 +9,8 @@ import tensorflow as tf
 from tensorflow.python.platform import gfile
 
 MODEL_NAME = 'ssd_mobilenet_v11_coco'
-MODEL_FILE ='models/' + MODEL_NAME +'/frozen_inference_graph.pb'
-LOG_DIR='models/ssd_mobilenet_v11_coco/log/'
+MODEL_FILE ='../models/' + MODEL_NAME +'/frozen_inference_graph.pb'
+LOG_DIR='../models/ssd_mobilenet_v11_coco/log/'
 
 with tf.Session() as sess:
     

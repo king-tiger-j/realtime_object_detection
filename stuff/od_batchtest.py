@@ -17,7 +17,7 @@ import cv2
 
 from object_detection.utils import label_map_util
 from object_detection.utils import visualization_utils as vis_util
-from stuff.helper import FPS2, WebcamVideoStream
+from helper.helper import FPS2, WebcamVideoStream
 
 
 ############## INPUT PARAMS ##############
@@ -40,10 +40,10 @@ MODEL_NAME = 'ssd_mobilenet_v1_coco_2017_11_17'
 MODEL_FILE = MODEL_NAME + '.tar.gz'
 DOWNLOAD_BASE = 'http://download.tensorflow.org/models/object_detection/'
 # Path to frozen detection graph. This is the actual model that is used for the object detection.
-PATH_TO_CKPT = 'models/' + MODEL_NAME + '/frozen_inference_graph.pb'
+PATH_TO_CKPT = '../models/' + MODEL_NAME + '/frozen_inference_graph.pb'
 # List of the strings that is used to add correct label for each box.
 LABEL_MAP = 'mscoco_label_map.pbtxt'
-PATH_TO_LABELS = 'object_detection/data/' + LABEL_MAP
+PATH_TO_LABELS = '../object_detection/data/' + LABEL_MAP
 NUM_CLASSES = 90
 
 # Download Model    
