@@ -172,78 +172,82 @@ def load_labelmap():
 
 
 def detection(detection_graph, category_index, score, expand):
-    print('Starting detection')
+    print("Building Graph")
     # Session Config: allow seperate GPU/CPU adressing and limit memory allocation
     config = tf.ConfigProto(allow_soft_placement=True, log_device_placement=log_device)
     config.gpu_options.allow_growth=allow_memory_growth
     cur_frames = 0
     with detection_graph.as_default():
-      with tf.Session(graph=detection_graph,config=config) as sess:
-        # Define Input and Ouput tensors
-        image_tensor = detection_graph.get_tensor_by_name('image_tensor:0')
-        detection_boxes = detection_graph.get_tensor_by_name('detection_boxes:0')
-        detection_scores = detection_graph.get_tensor_by_name('detection_scores:0')
-        detection_classes = detection_graph.get_tensor_by_name('detection_classes:0')
-        num_detections = detection_graph.get_tensor_by_name('num_detections:0')
-        if split_model:
-            score_out = detection_graph.get_tensor_by_name('Postprocessor/convert_scores:0')
-            expand_out = detection_graph.get_tensor_by_name('Postprocessor/ExpandDims_1:0')
-            score_in = detection_graph.get_tensor_by_name('Postprocessor/convert_scores_1:0')
-            expand_in = detection_graph.get_tensor_by_name('Postprocessor/ExpandDims_1_1:0')
-        # Start Video Stream
-        video_stream = WebcamVideoStream(video_input,width,height).start()
-        print ("Press 'q' to Exit")
-        # fps calculation
-        fps = FPS2(fps_interval).start()
-        cur_frames = 0
-        while video_stream.isActive():
-          # read video frame and expand dimensions
-          image_np = video_stream.read()
-          if convert_rgb:
-              image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB)
-          image_np_expanded = np.expand_dims(image_np, axis=0)
-          # actual Detection
-          if split_model:
-              # Split Detection in two sessions.
-              (score, expand) = sess.run([score_out, expand_out], feed_dict={image_tensor: image_np_expanded})
-              (boxes, scores, classes, num) = sess.run(
-                      [detection_boxes, detection_scores, detection_classes, num_detections],
-                      feed_dict={score_in:score, expand_in: expand}) 
-          else:
-              # default session
-              (boxes, scores, classes, num) = sess.run(
-                      [detection_boxes, detection_scores, detection_classes, num_detections],
-                      feed_dict={image_tensor: image_np_expanded})              
+        with tf.Session(graph=detection_graph,config=config) as sess:
+            # Define Input and Ouput tensors
+            image_tensor = detection_graph.get_tensor_by_name('image_tensor:0')
+            detection_boxes = detection_graph.get_tensor_by_name('detection_boxes:0')
+            detection_scores = detection_graph.get_tensor_by_name('detection_scores:0')
+            detection_classes = detection_graph.get_tensor_by_name('detection_classes:0')
+            num_detections = detection_graph.get_tensor_by_name('num_detections:0')
+            if split_model:
+                score_out = detection_graph.get_tensor_by_name('Postprocessor/convert_scores:0')
+                expand_out = detection_graph.get_tensor_by_name('Postprocessor/ExpandDims_1:0')
+                score_in = detection_graph.get_tensor_by_name('Postprocessor/convert_scores_1:0')
+                expand_in = detection_graph.get_tensor_by_name('Postprocessor/ExpandDims_1_1:0')
+            # Start Video Stream and FPS calculation
+            fps = FPS2(fps_interval).start()
+            video_stream = WebcamVideoStream(video_input,width,height).start()
+            cur_frames = 0
+            print ("Press 'q' to Exit")
+            print('Starting Detection')
+            while video_stream.isActive():
+                # read video frame and expand dimensions
+                image = video_stream.read()
+                fps.update()
+                if convert_rgb:
+                    try:
+                        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+                    except:
+                        print("Error converting BGR2RGB")
+                        continue
+                image_expanded = np.expand_dims(image, axis=0)
+                # actual Detection
+                if split_model:
+                    # Split Detection in two sessions.
+                    (score, expand) = sess.run([score_out, expand_out], feed_dict={image_tensor: image_expanded})
+                    (boxes, scores, classes, num) = sess.run(
+                            [detection_boxes, detection_scores, detection_classes, num_detections],
+                            feed_dict={score_in:score, expand_in: expand}) 
+                else:
+                    # default session
+                    (boxes, scores, classes, num) = sess.run(
+                            [detection_boxes, detection_scores, detection_classes, num_detections],
+                            feed_dict={image_tensor: image_expanded})              
 
-          # Visualization of the results of a detection.
-          if visualize:
-              if convert_rgb:
-                  image_np = cv2.cvtColor(image_np, cv2.COLOR_RGB2BGR)
-              vis_util.visualize_boxes_and_labels_on_image_array(
-              image_np,
-              np.squeeze(boxes),
-              np.squeeze(classes).astype(np.int32),
-              np.squeeze(scores),
-              category_index,
-              use_normalized_coordinates=True,
-              line_thickness=8)
-              if vis_text:
-                  cv2.putText(image_np,"fps: {}".format(fps.fps_local()), (10,30),
-                              cv2.FONT_HERSHEY_SIMPLEX, 0.75, (77, 255, 9), 2)
-              cv2.imshow('object_detection', image_np)
-              # Exit Option
-              if cv2.waitKey(1) & 0xFF == ord('q'):
-                  break
-          else:
-              # Exit after max frames if no visualization
-              cur_frames += 1
-              for box, score, _class in zip(np.squeeze(boxes), np.squeeze(scores), np.squeeze(classes)):
-                    if cur_frames%det_interval==0 and score > det_th:
-                        label = category_index[_class]['name']
-                        print("label: {}\nscore: {}\nbox: {}".format(label, score, box))
-              if cur_frames >= max_frames:
-                  break
-          fps.update()
+                # Visualization of the results of a detection.
+                if visualize:
+                    if convert_rgb:
+                        image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+                    vis_util.visualize_boxes_and_labels_on_image_array(
+                        image,
+                        np.squeeze(boxes),
+                        np.squeeze(classes).astype(np.int32),
+                        np.squeeze(scores),
+                        category_index,
+                        use_normalized_coordinates=True,
+                        line_thickness=8)
+                    if vis_text:
+                        cv2.putText(image,"fps: {}".format(fps.fps_local()), (10,30),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.75, (77, 255, 9), 2)
+                    cv2.imshow('object_detection', image)
+                    # Exit Option
+                    if cv2.waitKey(1) & 0xFF == ord('q'):
+                        break
+                else:
+                    # Exit after max frames if no visualization
+                    cur_frames += 1
+                    for box, score, _class in zip(np.squeeze(boxes), np.squeeze(scores), np.squeeze(classes)):
+                        if cur_frames%det_interval==0 and score > det_th:
+                            label = category_index[_class]['name']
+                            print("label: {}\nscore: {}\nbox: {}".format(label, score, box))
+                    if cur_frames >= max_frames:
+                        break
     # End everything
     fps.stop()
     video_stream.stop()     
